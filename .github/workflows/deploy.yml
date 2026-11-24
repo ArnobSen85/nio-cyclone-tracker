@@ -1,0 +1,64 @@
+# Builds and publishes the whole site (landing page + cyclone tracker) to GitHub Pages.
+#   - every push to main: build and publish
+#   - every Monday, or "Run workflow" in the Actions tab: also refresh the cyclone data from IBTrACS
+# The first run also builds the Natural Earth coastline file (public/tracker/data/basemap.json).
+# One-time setup: Settings -> Pages -> Source: "GitHub Actions";
+#                 Settings -> Actions -> General -> Workflow permissions: "Read and write".
+name: Build and deploy
+on:
+  push:
+    branches: [main]
+  schedule:
+    - cron: "17 2 * * 1"
+  workflow_dispatch:
+permissions:
+  contents: write
+  pages: write
+  id-token: write
+concurrency:
+  group: pages
+  cancel-in-progress: true
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -r scripts/requirements.txt
+
+      - name: Coastline basemap (Natural Earth 1:10m) — only if missing
+        run: test -f public/tracker/data/basemap.json || python scripts/build_basemap.py
+      - name: Refresh cyclone and ENSO data (weekly / manual runs)
+        if: github.event_name != 'push'
+        run: python scripts/build_data.py
+      - name: Downloads, cyclone pages and sitemap
+        run: |
+          python scripts/build_downloads.py
+          python scripts/build_pages.py
+      - name: Save updated data to the repository
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add public/tracker
+          git diff --cached --quiet || (git commit -m "Update cyclone data $(date -u +%Y-%m-%d)" && git push)
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+      - run: npm ci
+      - run: npm run build
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: dist
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4

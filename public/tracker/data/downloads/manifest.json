@@ -1,0 +1,33 @@
+{
+ "built": "2026-11-22 17:10 UTC",
+ "files": [
+  {
+   "file": "bob_cyclones.csv",
+   "title": "Cyclone list",
+   "rows": 358,
+   "desc": "One row per cyclone: formation, peak wind and pressure (IMD and JTWC), category, rapid intensification, landfall, link.",
+   "bytes": 49160
+  },
+  {
+   "file": "bob_track_points.csv",
+   "title": "Track points",
+   "rows": 12503,
+   "desc": "Every position (3- or 6-hourly): time, latitude, longitude, IMD and JTWC wind and pressure, IMD category, landfall.",
+   "bytes": 958166
+  },
+  {
+   "file": "bob_tracks.geojson",
+   "title": "Tracks for GIS",
+   "rows": 358,
+   "desc": "Each cyclone as a line with its name, year, category and peak values (WGS84 longitude/latitude).",
+   "bytes": 240300
+  },
+  {
+   "file": "enso_oni.csv",
+   "title": "ENSO index (ONI)",
+   "rows": 921,
+   "desc": "NOAA CPC Oceanic Ni\u00f1o Index for every 3-month season with the El Ni\u00f1o / La Ni\u00f1a / Neutral phase used on this site.",
+   "bytes": 20742
+  }
+ ]
+}

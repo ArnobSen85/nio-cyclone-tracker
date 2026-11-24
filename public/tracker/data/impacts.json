@@ -1,0 +1,12 @@
+{
+  "_example": {
+    "note": "Copy this block, replace _example with the cyclone's address (e.g. sidr-2007) or its IBTrACS id, and fill only values that have a published source.",
+    "country": "Bangladesh",
+    "deaths": null,
+    "evacuated": null,
+    "surge_m": null,
+    "damage_usd": null,
+    "notes": "",
+    "sources": [{ "label": "Source name", "url": "https://example.org/report" }]
+  }
+}

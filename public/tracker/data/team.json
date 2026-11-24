@@ -1,0 +1,26 @@
+[
+  {
+    "name": "Arnob Kumar Sen",
+    "affiliation": "Department of Meteorology, University of Dhaka",
+    "photo": "assets/img/team/arnob.png",
+    "links": [
+      {
+        "label": "Linkedln",
+        "url": "https://www.linkedin.com/in/arnob-kumar-sen/"
+      }
+    ]
+  },
+  {
+    "name": "Mazadul Amin Shafi",
+    "affiliation": "Department of Meteorology, University of Dhaka",
+    "photo": "",
+    "links": []
+  },
+  {
+    "name": "MD. Abu Basir Mojumder",
+    "affiliation": "Department of Meteorology, University of Dhaka",
+    "photo": "",
+    "email": "",
+    "links": []
+  }
+]

@@ -1,0 +1,15 @@
+cff-version: 1.2.0
+message: "If you use this website or its data, please cite it as below, and also cite IBTrACS (Knapp et al. 2010; Gahtan et al. 2024)."
+title: "NIO Cyclone Tracker: Bay of Bengal tropical cyclone database"
+type: dataset
+authors:
+  - name: "NIO Cyclone Tracker Team"
+license: CC-BY-4.0
+keywords: [Bay of Bengal, tropical cyclone, best track, IBTrACS, IMD, JTWC, ENSO, Bangladesh]
+url: "https://YOUR-USERNAME.github.io/bob-cyclone-pulse/"
+references:
+  - type: dataset
+    title: "International Best Track Archive for Climate Stewardship (IBTrACS) Project, Version 4r01"
+    authors: [{family-names: Gahtan, given-names: J.}, {family-names: Knapp, given-names: K. R.}, {family-names: Schreck, given-names: C. J.}, {family-names: Diamond, given-names: H. J.}, {family-names: Kossin, given-names: J. P.}, {family-names: Kruk, given-names: M. C.}]
+    year: 2024
+    doi: "10.25921/82ty-9e16"

@@ -1,0 +1,371 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>NIO Cyclone Tracker</title>
+<meta name="description" content="NIO Cyclone Tracker: every Bay of Bengal cyclone since 1982 — tracks, wind and pressure, landfall, comparison, ENSO, climatology and free data downloads (IBTrACS, IMD and JTWC).">
+<meta name="keywords" content="Bay of Bengal cyclone, cyclone track, Bangladesh cyclone, IMD, JTWC, IBTrACS, cyclone data, Sidr, Amphan, Mocha">
+<meta property="og:title" content="NIO Cyclone Tracker">
+<meta property="og:description" content="Every Bay of Bengal cyclone since 1982: tracks, intensity, landfall, climatology and free data.">
+<meta property="og:type" content="website">
+<meta name="theme-color" content="#1F5FBF">
+<meta name="color-scheme" content="light dark">
+<script>/* apply the saved (or system) theme before the page paints */
+(function(){
+  /* Inside the landing page (iframe) the tracker hides its own header; opened on its own, it forwards to the landing page */
+  var embedded = window.self !== window.top || /[?&]embed=1/.test(location.search);
+  if (embedded) document.documentElement.classList.add('embed');
+  else if (!/[?&]standalone=1/.test(location.search)) {
+    var h = (location.hash || '#explorer').slice(1), map = { explorer: '/archive/explorer', compare: '/archive/compare', enso: '/analysis/enso', climatology: '/analysis/climatology', about: '/about' };
+    location.replace('../#' + (map[h] || '/archive/' + h)); return;
+  }
+})();
+(function(){var t;try{t=localStorage.getItem('nio_theme')}catch(e){}if(t!=='dark'&&t!=='light')t=window.matchMedia&&matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light';document.documentElement.setAttribute('data-theme',t);})();</script>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect x='11' y='3' width='10' height='15' rx='2' fill='%231F6FE5'/%3E%3Crect x='11' y='18' width='10' height='11' rx='2' fill='%23F5A623'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Lato:wght@300;400;700;900&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/css/style.css">
+<script src="assets/vendor/d3.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/topojson-client@3.1.0/dist/topojson-client.min.js"></script>
+</head>
+<body>
+<header class="top">
+  <a class="logo" href="#explorer"><i></i><span class="lt">NIO CYCLONE TRACKER<small id="metaLine"></small></span></a>
+  <nav class="tabs">
+    <a href="#explorer" data-page="explorer">Cyclone explorer</a>
+    <a href="#compare" data-page="compare">Compare cyclones</a>
+    <a href="#enso" data-page="enso">ENSO</a>
+    <a href="#climatology" data-page="climatology">Climatology</a>
+    <a href="#about" data-page="about">About</a>
+  </nav>
+  <div class="grow"></div>
+  <button id="themeBtn" class="themebtn" type="button">☾ Dark</button>
+  <div class="search"><input id="q" type="search" placeholder="Search a cyclone… e.g. Sidr, 2007" autocomplete="off" aria-label="Search cyclones"><div id="qres" class="qres"></div></div>
+</header>
+
+<main>
+  <div id="boot" class="loading">Loading cyclone data…</div>
+
+  <!-- ===================== EXPLORER ===================== -->
+  <section class="page" id="page-explorer">
+    <div class="toolbar">
+      <div class="ctl"><label>Category</label>
+        <div class="seg" id="exMin"><button data-v="0">All (D+)</button><button data-v="2" class="on">CS+</button><button data-v="3">SCS+</button></div></div>
+      <div class="ctl"><label for="exStorm">Cyclone</label><select id="exStorm" class="wide"></select></div>
+    </div>
+    <div class="grid2">
+      <div class="card">
+        <div class="head"><h2 id="exMapTitle">Track</h2>
+          <div class="ctlrow">
+            <div class="ctl"><label>Colour by</label><div class="seg sm" id="exColor"><button data-v="cls" class="on">IMD class</button><button data-v="pres">Pressure</button></div></div>
+            <button class="btn sm" id="exPlay">▶ Play</button>
+            <button class="btn sm" id="exLink" title="Copy a link to this cyclone">🔗 Link</button>
+          </div></div>
+        <div class="chart" id="exMap"></div>
+        <div class="legend" id="exLegend"></div>
+      </div>
+      <div class="card">
+        <div class="head"><h2>Wind and pressure</h2>
+          <div class="ctlrow">
+            <div class="ctl"><label>Data source</label><div class="seg sm" id="exAg"><button data-v="I" class="on">IMD</button><button data-v="J">JTWC</button></div></div>
+            <div class="ctl"><label>Time axis</label><div class="seg sm" id="exAlign"><button data-v="date" class="on">Date</button><button data-v="gen">Formation</button><button data-v="peak">Peak</button><button data-v="lf">Landfall</button></div></div>
+            <div class="ctl" id="exGreyCtl" style="display:none"><label>Other cyclones</label><div class="seg sm" id="exGrey"><button data-v="1" class="on">Show</button><button data-v="0">Hide</button></div></div>
+          </div></div>
+        <div class="keyline" id="exKey"></div>
+        <div class="readout">
+          <div><div class="k">Time (UTC)</div><div class="v" id="exRT">–</div></div>
+          <div><div class="k">Max wind</div><div class="v" id="exRW" style="color:var(--a)">–</div></div>
+          <div><div class="k">Pressure</div><div class="v" id="exRP">–</div></div>
+          <div><div class="k">IMD class</div><div class="v" id="exRC">–</div></div>
+        </div>
+        <div class="chart" id="exWind"></div>
+        <div class="chart" id="exPres"></div>
+      </div>
+    </div>
+    <div class="facts" id="exFacts"></div>
+    <div class="card" style="margin-top:16px">
+      <div class="dl"><span class="lab">Download figure</span>
+        <button class="btn" data-exp="ex-track">Track map</button>
+        <button class="btn" data-exp="ex-wind">Wind</button>
+        <button class="btn" data-exp="ex-pres">Pressure</button>
+        <button class="btn primary" data-exp="ex-all">All three</button>
+        <span class="lab" style="margin-left:14px">Data</span><button class="btn" id="exCSV">CSV</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===================== COMPARE ===================== -->
+  <section class="page" id="page-compare">
+    <div class="toolbar">
+      <div class="ctl"><label>Category</label>
+        <div class="seg" id="cmMin"><button data-v="0">All (D+)</button><button data-v="2" class="on">CS+</button><button data-v="3">SCS+</button></div></div>
+      <div class="ctl"><label for="cmA" style="color:var(--a)">Cyclone A</label><select id="cmA" class="wide"></select></div>
+      <div class="ctl"><label for="cmB" style="color:var(--b)">Cyclone B</label><select id="cmB" class="wide"></select></div>
+      <div class="ctl"><label>&nbsp;</label><button class="btn" id="cmSwap">⇄ Swap</button></div>
+    </div>
+    <div class="grid2">
+      <div class="card">
+        <div class="head"><h2>Tracks</h2></div>
+        <div class="chart" id="cmMap"></div>
+        <div class="legend" id="cmLegend"></div>
+      </div>
+      <div class="card">
+        <div class="head"><h2>Wind and pressure</h2>
+          <div class="ctlrow">
+            <div class="ctl"><label>Data source</label><div class="seg sm" id="cmAg"><button data-v="I" class="on">IMD</button><button data-v="J">JTWC</button></div></div>
+            <div class="ctl"><label>Line up on</label><div class="seg sm" id="cmAlign"><button data-v="gen" class="on">Formation</button><button data-v="peak">Peak</button><button data-v="lf">Landfall</button></div></div>
+          </div></div>
+        <div class="keyline" id="cmSub"></div>
+        <div class="chart" id="cmWind"></div>
+        <div class="chart" id="cmPres"></div>
+      </div>
+    </div>
+    <div class="grid2e" style="margin-top:16px">
+      <div class="card"><h2>Intensity</h2><table class="t" id="cmTabI"></table></div>
+      <div class="card"><h2>Track</h2><table class="t" id="cmTabT"></table></div>
+    </div>
+    <div class="card" style="margin-top:16px">
+      <div class="dl"><span class="lab">Download figure</span>
+        <button class="btn" data-exp="cm-track">Tracks</button>
+        <button class="btn" data-exp="cm-wind">Wind</button>
+        <button class="btn" data-exp="cm-pres">Pressure</button>
+        <button class="btn primary" data-exp="cm-all">All three</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===================== ENSO ===================== -->
+  <section class="page" id="page-enso">
+    <p class="intro">Do <b>El Niño</b> and <b>La Niña</b> years bring more Bay of Bengal cyclones? Pick a season and a category.</p>
+    <div class="toolbar">
+      <div class="ctl"><label>Season</label>
+        <div class="seg" id="enWin"><button data-v="post" class="on">Post-monsoon (Oct–Dec)</button><button data-v="pre">Pre-monsoon (Apr–Jun)</button><button data-v="mon">Monsoon (Jul–Sep)</button><button data-v="all">Whole year</button></div></div>
+      <div class="ctl"><label>Category</label>
+        <div class="seg" id="enMin"><button data-v="0">All (D+)</button><button data-v="2" class="on">CS+</button><button data-v="3">SCS+</button></div></div>
+      <div class="ctl" title="Depressions that formed over land (mostly monsoon depressions over India and Bangladesh) and never reached Cyclonic Storm"><label>Land depressions</label>
+        <div class="seg landseg" id="enLand"><button data-v="0" class="on">Exclude</button><button data-v="1">Include</button></div></div>
+    </div>
+    <div class="phasecards" id="enCards"></div>
+    <div class="subtabs" id="enTabs"><button data-sub="years" class="on">Year by year</button><button data-sub="phase">Lists by phase</button><button data-sub="month">By month</button><button data-sub="map">Tracks of one year</button></div>
+
+    <div class="subpage on" data-sub="years"><div class="card">
+      <div class="head"><div><h2>ENSO index and cyclones each year</h2><div class="sub" id="enSub"></div></div>
+        <button class="btn" data-exp="en-chart">Download figure</button></div>
+      <div class="chart" id="enONI"></div>
+      <div class="chart" id="enBars"></div>
+      <div class="legend"><span><i class="bx" style="background:var(--en)"></i>El Niño</span><span><i class="bx" style="background:var(--nt)"></i>Neutral</span><span><i class="bx" style="background:var(--ln)"></i>La Niña</span><span><i class="bx" style="background:var(--naStack, #D5DAE1);border:1px dashed var(--muted)"></i>No ONI yet (latest months)</span><span style="color:var(--muted)">Click a year to see its tracks.</span></div>
+    </div></div>
+
+    <div class="subpage" data-sub="phase"><div class="card">
+      <div class="head"><div><h2>Which cyclones formed in El Niño, La Niña and Neutral years</h2><div class="sub" id="enClassSub"></div></div>
+        <button class="btn" id="enClassCSV">Download CSV</button></div>
+      <div class="enso3">
+        <div><div class="phasehead EN">El Niño years</div><div id="enYrEN"></div></div>
+        <div><div class="phasehead LN">La Niña years</div><div id="enYrLN"></div></div>
+        <div><div class="phasehead N">Neutral years</div><div id="enYrN"></div></div>
+      </div>
+    </div></div>
+
+    <div class="subpage" data-sub="month"><div class="card">
+      <div class="head"><div><h2>Cyclones per month in each ENSO phase</h2><div class="sub" id="enMonthSub"></div></div>
+        <div class="ctlrow"><div class="seg sm" id="enMonthMode"><button data-v="rate" class="on">Per year</button><button data-v="tot">Total</button></div>
+          <button class="btn sm" data-exp="en-month">Download figure</button></div></div>
+      <div class="chart" id="enMonth"></div>
+      <div class="legend"><span><i class="bx" style="background:var(--en)"></i>El Niño</span><span><i class="bx" style="background:var(--ln)"></i>La Niña</span><span><i class="bx" style="background:var(--nt)"></i>Neutral</span></div>
+    </div></div>
+
+    <div class="subpage" data-sub="map"><div class="grid2">
+      <div class="card"><div class="head"><div><h2 id="enYearTitle">Cyclones of the year</h2><div class="sub" id="enYearSub"></div></div>
+        <div class="ctlrow"><select id="enYearSel"></select><button class="btn sm" data-exp="en-map">Download map</button></div></div>
+        <div class="chart" id="enMap"></div><div class="legend" id="enMapLeg"></div></div>
+      <div class="card"><h2>List</h2><div class="list" style="max-height:600px"><table class="t" id="enList"></table></div></div>
+    </div></div>
+    <p class="hint" style="margin-top:14px">ENSO phase from NOAA's Oceanic Niño Index (ONI): El Niño ≥ +0.5 °C, La Niña ≤ −0.5 °C, for at least 5 overlapping seasons in a row. Each cyclone gets the phase of the month it formed.</p>
+  </section>
+
+  <!-- ===================== CLIMATOLOGY ===================== -->
+  <section class="page" id="page-climatology">
+    <p class="intro">How many cyclones form in the Bay of Bengal, in which months and which years.</p>
+    <div class="toolbar">
+      <div class="ctl"><label for="clFrom">From</label><select id="clFrom"></select></div>
+      <div class="ctl"><label for="clTo">To</label><select id="clTo"></select></div>
+      <div class="ctl"><label>Category</label>
+        <div class="seg" id="clMin"><button data-v="0" class="on">All (D+)</button><button data-v="2">CS+</button><button data-v="3">SCS+</button></div></div>
+      <div class="ctl" title="Depressions that formed over land (mostly monsoon depressions over India and Bangladesh) and never reached Cyclonic Storm"><label>Land depressions</label>
+        <div class="seg landseg" id="clLand"><button data-v="0" class="on">Exclude</button><button data-v="1">Include</button></div></div>
+    </div>
+    <div class="facts" id="clFacts" style="margin-top:0"></div>
+    <div class="subtabs" id="clTabs"><button data-sub="month" class="on">By month</button><button data-sub="year">By year</button><button data-sub="heat">Year × month</button><button data-sub="finder">Find tracks</button><button data-sub="gen">Where they form</button><button data-sub="lf">Landfall</button></div>
+
+    <div class="subpage on" data-sub="month"><div class="card">
+      <div class="head"><div><h2>Cyclones in each month</h2><div class="sub">Click a bar to list the cyclones.</div></div>
+        <div class="ctlrow"><div class="seg sm" id="clMode"><button data-v="tot" class="on">Total</button><button data-v="avg">Per year</button></div>
+          <button class="btn sm" data-exp="cl-month">Download figure</button></div></div>
+      <div class="chart" id="clMonth"></div><div class="legend" id="clLeg1"></div></div></div>
+
+    <div class="subpage" data-sub="year"><div class="card">
+      <div class="head"><div><h2>Cyclones in each year</h2><div class="sub">Line: 5-year running mean. Click a bar to list the cyclones.</div></div>
+        <button class="btn sm" data-exp="cl-year">Download figure</button></div>
+      <div class="chart" id="clYear"></div><div class="legend" id="clLeg2"></div>
+      <div class="hint">Note: counts of weak systems (D/DD) in the 1980s are less certain than in recent decades, so compare trends of CS+ systems. Land depressions are excluded unless you switch them on above.</div></div></div>
+
+    <div class="subpage" data-sub="heat"><div class="card">
+      <div class="head"><div><h2>Year × month</h2><div class="sub">Number of cyclones formed. Click a cell to list them.</div></div>
+        <div class="ctlrow"><button class="btn sm" data-exp="cl-heat">Download figure</button><button class="btn sm" id="clCSV">Download CSV</button></div></div>
+      <div class="chart" id="clHeat"></div></div></div>
+
+    <div class="subpage" data-sub="finder"><div class="card">
+      <div class="head"><div><h2>Find tracks by month</h2><div class="sub" id="cfSub"></div></div>
+        <div class="ctlrow"><button class="btn sm" data-exp="cl-map">Download map</button><button class="btn sm" id="cfCSV">Download list</button></div></div>
+      <div class="ctl" style="margin:14px 0 4px"><label>Months</label><div class="chips" id="cfMonths"></div></div>
+      <div class="facts" id="cfFacts" style="margin-top:8px"></div>
+      <div class="grid2" style="margin-top:14px">
+        <div><div class="chart" id="clMap"></div><div class="names" id="cfNames"></div></div>
+        <div>
+          <div class="k" style="margin-bottom:4px">By month</div><div class="chart" id="cfMonth"></div>
+          <div class="k" style="margin:14px 0 0">By year</div>
+          <div class="list" style="max-height:460px"><table class="t yeartab" id="cfYears"></table></div>
+        </div>
+      </div>
+    </div></div>
+
+    <div class="subpage" data-sub="gen"><div class="card">
+      <div class="head"><div><h2>Where cyclones form</h2><div class="sub" id="genSub"></div></div>
+        <div class="ctlrow">
+          <div class="ctl"><label>Show</label><div class="seg sm" id="genMode"><button data-v="pts" class="on">Formation points</button><button data-v="grid">Density (2° boxes)</button></div></div>
+          <div class="ctl"><label>Season</label><div class="seg sm" id="genSeas"><button data-v="all" class="on">All</button><button data-v="pre">Pre-monsoon</button><button data-v="mon">Monsoon</button><button data-v="post">Post-monsoon</button><button data-v="win">Winter</button></div></div>
+        </div></div>
+      <div class="grid2" style="margin-top:12px">
+        <div><div class="chart" id="genMap"></div><div class="legend" id="genLeg"></div></div>
+        <div><div class="k" style="margin-bottom:6px">Formation area</div><table class="t" id="genTab"></table>
+          <p class="hint">Formation point = first position where IMD wind reached 17 kt (Depression). Areas are simple latitude/longitude boxes. Click a point to open the cyclone.</p></div>
+      </div>
+    </div></div>
+
+    <div class="subpage" data-sub="lf"><div class="card" style="max-width:820px">
+      <div class="head"><div><h2>First landfall by country</h2><div class="sub">Country is approximate. * border area.</div></div>
+        <button class="btn sm" data-exp="cl-lf">Download figure</button></div>
+      <div class="chart" id="clLF"></div></div></div>
+
+    <div class="card" id="clListCard" style="margin-top:16px;display:none"><div class="head"><h2 id="clListTitle">Cyclones</h2><button class="btn sm" id="clListClose">Close</button></div>
+      <div class="list"><table class="t" id="clList"></table></div></div>
+  </section>
+
+  <!-- ===================== ABOUT ===================== -->
+  <section class="page" id="page-about">
+    <div class="about">
+      <div class="card">
+        <section>
+          <h2>About</h2>
+          <p style="color:var(--ink2);margin:0">NIO Cyclone Tracker shows every tropical cyclone (Depression and stronger) that formed in the Bay of Bengal since 1982: its track, its wind and pressure, how it compares with other cyclones, and how cyclone numbers relate to El Niño and La Niña. It is made for research and teaching.</p>
+          <div class="note">This site is not a warning service. For official forecasts and warnings use IMD / RSMC New Delhi and the Bangladesh Meteorological Department (BMD).</div>
+        </section>
+        <section>
+          <h2>Abbreviations</h2>
+          <div class="abbr">
+            <h3>Organisations and data</h3>
+            <div><b>NIO</b><span>North Indian Ocean</span></div>
+            <div><b>BoB</b><span>Bay of Bengal</span></div>
+            <div><b>IMD</b><span>India Meteorological Department</span></div>
+            <div><b>RSMC</b><span>Regional Specialized Meteorological Centre (New Delhi)</span></div>
+            <div><b>JTWC</b><span>Joint Typhoon Warning Center (USA)</span></div>
+            <div><b>BMD</b><span>Bangladesh Meteorological Department</span></div>
+            <div><b>IBTrACS</b><span>International Best Track Archive for Climate Stewardship</span></div>
+            <div><b>NOAA</b><span>National Oceanic and Atmospheric Administration (USA)</span></div>
+            <div><b>NCEI</b><span>National Centers for Environmental Information</span></div>
+            <div><b>CPC</b><span>Climate Prediction Center (NOAA)</span></div>
+            <h3>Cyclone categories (IMD, 3-minute mean wind)</h3>
+            <div><b>D</b><span>Depression · 17–27 kt</span></div>
+            <div><b>DD</b><span>Deep Depression · 28–33 kt</span></div>
+            <div><b>CS</b><span>Cyclonic Storm · 34–47 kt</span></div>
+            <div><b>SCS</b><span>Severe Cyclonic Storm · 48–63 kt</span></div>
+            <div><b>VSCS</b><span>Very Severe Cyclonic Storm · 64–89 kt</span></div>
+            <div><b>ESCS</b><span>Extremely Severe Cyclonic Storm · 90–119 kt</span></div>
+            <div><b>SuCS</b><span>Super Cyclonic Storm · ≥ 120 kt</span></div>
+            <div><b>D+, CS+ …</b><span>That category or stronger</span></div>
+            <h3>Climate and units</h3>
+            <div><b>ENSO</b><span>El Niño–Southern Oscillation</span></div>
+            <div><b>ONI</b><span>Oceanic Niño Index (°C)</span></div>
+            <div><b>RI</b><span>Rapid intensification (wind +30 kt or more in 24 h)</span></div>
+            <div><b>ACE</b><span>Accumulated Cyclone Energy (10⁴ kt²)</span></div>
+            <div><b>kt</b><span>knot = 1.852 km/h</span></div>
+            <div><b>hPa</b><span>hectopascal (central pressure)</span></div>
+            <div><b>UTC</b><span>Coordinated Universal Time (Bangladesh time = UTC + 6 h)</span></div>
+          </div>
+        </section>
+        <section>
+          <h2>Data used</h2>
+          <table class="t srcs">
+            <tr><th>Data</th><th>Provider</th><th>Used for</th><th>Version / period</th></tr>
+            <tr><td>Best tracks (IBTrACS)</td><td>NOAA NCEI, with IMD / RSMC New Delhi and JTWC tracks</td><td>Tracks, wind, pressure, category, landfall</td><td>v04r01 · 1982–present · updated weekly</td></tr>
+            <tr><td>Oceanic Niño Index</td><td>NOAA Climate Prediction Center</td><td>El Niño / La Niña / Neutral phase</td><td>ERSSTv6 · 1950–present</td></tr>
+            <tr><td>Coastlines and borders</td><td>Natural Earth (public domain)</td><td>Maps</td><td>1:10m (1:50m fallback)</td></tr>
+          </table>
+          <ul class="defs" style="margin-top:12px">
+            <li><b>IMD and JTWC</b> are shown separately. IMD uses 3-minute mean wind, JTWC 1-minute mean wind, so JTWC values are usually higher. When the chosen agency has no value at a time, the other agency's value is shown with its name.</li>
+            <li><b>Category</b> follows IMD. When IMD has no wind, it is estimated from JTWC wind × 0.93 and marked “est.”.</li>
+            <li><b>Formation</b> is the first time IMD wind reached 17 kt. <b>Landfall</b> is the first track point over land; the country is approximate.</li>
+          </ul>
+        </section>
+        <section>
+          <h2>References</h2>
+          <ol class="refs">
+            <li>Knapp, K. R., Kruk, M. C., Levinson, D. H., Diamond, H. J., &amp; Neumann, C. J. (2010). The International Best Track Archive for Climate Stewardship (IBTrACS): Unifying tropical cyclone data. <i>Bulletin of the American Meteorological Society</i>, 91(3), 363–376. <a href="https://doi.org/10.1175/2009BAMS2755.1" target="_blank" rel="noopener">doi:10.1175/2009BAMS2755.1</a></li>
+            <li>Gahtan, J., Knapp, K. R., Schreck, C. J., Diamond, H. J., Kossin, J. P., &amp; Kruk, M. C. (2024). <i>International Best Track Archive for Climate Stewardship (IBTrACS) Project, Version 4r01</i> [Data set]. NOAA National Centers for Environmental Information. <a href="https://doi.org/10.25921/82ty-9e16" target="_blank" rel="noopener">doi:10.25921/82ty-9e16</a></li>
+            <li>NOAA Climate Prediction Center. <i>Oceanic Niño Index (ONI), ERSSTv6</i> [Data set]. <a href="https://www.cpc.ncep.noaa.gov/products/analysis_monitoring/enso/oni/v6/index.php" target="_blank" rel="noopener">cpc.ncep.noaa.gov</a></li>
+            <li>Natural Earth. <i>1:10m Physical and Cultural Vectors</i> [Data set]. <a href="https://www.naturalearthdata.com" target="_blank" rel="noopener">naturalearthdata.com</a></li>
+            <li>India Meteorological Department, RSMC New Delhi. <i>Tropical cyclone classification for the North Indian Ocean</i>. <a href="https://rsmcnewdelhi.imd.gov.in" target="_blank" rel="noopener">rsmcnewdelhi.imd.gov.in</a></li>
+          </ol>
+        </section>
+        <section>
+          <h2>Download data and cite</h2>
+          <p style="color:var(--ink2);margin:0 0 8px">All data on this site are free to use (CC BY 4.0). Please cite this website and IBTrACS.</p>
+          <table class="t srcs" id="dlTab"></table>
+          <div class="cite" id="citeSite" style="margin-top:12px"></div>
+          <button class="btn sm" id="citeCopy">Copy citation</button>
+        </section>
+        <section style="margin-bottom:0">
+          <h2>Our team</h2>
+          <div class="team" id="teamGrid"></div>
+          <p class="hint" id="aboutMeta" style="margin-top:14px"></p>
+        </section>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <a class="feedback" href="#" target="_blank" rel="noopener" style="display:none">Report an error or send feedback</a>
+  NIO Cyclone Tracker · Data: IBTrACS v04r01 (NOAA NCEI; IMD/RSMC New Delhi and JTWC), NOAA CPC ONI, Natural Earth.
+  For research and teaching. Official warnings: IMD/RSMC New Delhi and the Bangladesh Meteorological Department.
+</footer>
+
+<!-- tooltip, toast, export dialog -->
+<div class="tip" id="tip"></div>
+<div id="toast"></div>
+<div class="modal" id="expModal">
+  <div class="dialog">
+    <h3 id="expTitle">Export figure</h3>
+    <div class="sub" style="color:var(--muted);font-size:12.5px">Journal-style figure. Choose size and format, then download.</div>
+    <div class="opts">
+      <div class="ctl"><label>Width</label><div class="seg" id="expW"><button data-v="3.5">Single column · 3.5 in</button><button data-v="5.5">1.5 column · 5.5 in</button><button data-v="7.2" class="on">Double column · 7.2 in</button></div></div>
+      <div class="ctl"><label>Format</label><div class="seg" id="expF"><button data-v="png300" class="on">PNG 300 dpi</button><button data-v="png600">PNG 600 dpi</button><button data-v="svg">SVG (vector)</button></div></div>
+      <div class="ctl"><label>Font</label><div class="seg" id="expFont"><button data-v="serif" class="on">Times (serif)</button><button data-v="sans">Arial (sans)</button></div></div>
+    </div>
+    <div class="preview" id="expPreview"></div>
+    <div class="foot"><span class="hint" id="expInfo"></span>
+      <div class="btnrow"><button class="btn" id="expClose">Close</button><button class="btn primary" id="expGo">Download</button></div></div>
+  </div>
+</div>
+
+<script src="assets/js/common.js"></script>
+<script src="assets/js/charts.js"></script>
+<script src="assets/js/export.js"></script>
+<script src="assets/js/explorer.js"></script>
+<script src="assets/js/compare.js"></script>
+<script src="assets/js/enso.js"></script>
+<script src="assets/js/climatology.js"></script>
+<script src="assets/js/app.js"></script>
+</body>
+</html>

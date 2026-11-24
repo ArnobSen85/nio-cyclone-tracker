@@ -1,0 +1,147 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  /* Page & Surfaces */
+  --page-bg: #f3f5f8;
+  --card-bg: #ffffff;
+  --surface-1: #ffffff;
+  --surface-2: #e8f0f9;
+  --control-bg: #ffffff;
+  --hero-title-color: #1b2430;
+  /* Typography */
+  --text-primary: #1b2430;
+  --text-muted: #4a5563;
+
+  /* Borders & Header */
+  --border-color: #e4e8ee;
+  --header-bg: linear-gradient(90deg, #002147 0%, #0d3b75 100%);
+  --header-border: #f2a900;
+
+  /* Interactive & Brand Accents */
+  --brand-navy: #002147;
+  --accent-gold: #f2a900;
+  --selected-blue: #1f5fbf;
+  --link-blue: #1f5fbf;
+  --alert-red: #c53030;
+
+  /* Map Palette */
+  --map-sea: #e8f0f9;
+  --map-land: #fbfaf7;
+  --map-coast: #8796a8;
+  --map-border: #aab4c0;
+  --map-track: #3b4757;
+
+  /* Chart Palette */
+  --chart-bg: #ffffff;
+  --chart-grid: #edf0f4;
+  --chart-line-a: #2a78d6;
+  --chart-line-b: #eb6834;
+  --chart-neutral: #aebbcb;
+  --chart-ri-band: #fef3c7;
+
+  /* IMD Track Classification Scale */
+  --imd-low: #cbd5e1;
+  --imd-d: #7dd3fc;
+  --imd-dd: #3b82f6;
+  --imd-cs: #eab308;
+  --imd-scs: #f59e0b;
+  --imd-vscs: #f97316;
+  --imd-escs: #ef4444;
+  --imd-sucs: #5c2d16;
+}
+
+html.dark {
+  /* Page & Surfaces */
+  --page-bg: #0e1116;
+  --card-bg: #161a21;
+  --surface-1: #161a21;
+  --surface-2: #1c2129;
+  --control-bg: #1c2129;
+  --hero-title-color: #f5b727;
+  /* Typography */
+  --text-primary: #e9ecef;
+  --text-muted: #b4bcc6;
+
+  /* Borders & Header */
+  --border-color: #2a303a;
+  --header-bg: #0b0d11;
+  --header-border: #2f7bea;
+
+  /* Interactive & Brand Accents */
+  --brand-navy: #0b0d11;
+  --accent-gold: #f5b727;
+  --selected-blue: #2f7bea;
+  --link-blue: #4c9bff;
+  --alert-red: #f87171;
+
+  /* Map Palette */
+  --map-sea: #111a24;
+  --map-land: #252c35;
+  --map-coast: #7a8796;
+  --map-border: #5a6572;
+  --map-track: #d9dee4;
+
+  /* Chart Palette */
+  --chart-bg: #161a21;
+  --chart-grid: #232a33;
+  --chart-line-a: #4c9bff;
+  --chart-line-b: #f28a55;
+  --chart-neutral: #6e7887;
+  --chart-ri-band: rgba(234, 179, 8, 0.16);
+
+  /* IMD Track Classification Scale (brightened for dark maps) */
+  --imd-low: #64748b;
+  --imd-d: #7dd3fc;
+  --imd-dd: #60a5fa;
+  --imd-cs: #facc15;
+  --imd-scs: #fbbf24;
+  --imd-vscs: #fb923c;
+  --imd-escs: #f87171;
+  --imd-sucs: #dc2626;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+  background-color: var(--page-bg);
+  color: var(--text-primary);
+  transition: background-color 0.2s ease, color 0.2s ease;
+}
+
+.font-serif-display {
+  font-family: 'Playfair Display', Georgia, serif;
+}
+
+.font-mono-data {
+  font-family: 'JetBrains Mono', monospace;
+}
+
+.container-nio {
+  max-width: 1280px;
+  margin-left: auto;
+  margin-right: auto;
+  padding-left: 16px;
+  padding-right: 16px;
+}
+
+@media (min-width: 768px) {
+  .container-nio {
+    padding-left: 24px;
+    padding-right: 24px;
+  }
+}
+/* top-bar menu items */
+.nav-item {
+  transition: background-color 0.15s ease;
+}
+.nav-item:hover,
+.nav-item:focus-visible {
+  background-color: var(--surface-2);
+  outline: none;
+}
