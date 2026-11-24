@@ -357,3 +357,4 @@ id,name,year,month,formed_utc,genesis_lat,genesis_lon,category,category_source,p
 2026266N18085,Unnamed 22 Sep,2026,9,2026-09-22 18:00,17.6,84.8,CS,JTWC x0.93,,45,,987,,False,False,0.95,India,India,6,30,False,False,True,
 2026299N16089,Arnab,2026,10,2026-10-26 00:00,16,89.1,ESCS,JTWC x0.93,,119,,940,,False,True,7.26,India,India,17.2,78,False,False,True,
 2026305N12087,Murasu,2026,11,2026-11-01 00:00,11.6,86.6,VSCS,JTWC x0.93,,84,,973,,False,True,3.83,India,India,16.7,54,False,False,True,
+2026321N11087,Akvan,2026,11,2026-11-16 18:00,11.3,86.7,CS,JTWC x0.93,,45,,999,,False,False,1.78,India,India,12.7,78,False,False,True,
