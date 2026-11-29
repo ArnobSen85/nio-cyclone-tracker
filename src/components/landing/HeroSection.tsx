@@ -5,12 +5,12 @@ interface HeroSectionProps {
 }
 
 export const HeroSection: React.FC<HeroSectionProps> = ({ darkMode }) => {
+  // BASE_URL makes paths work both locally and on GitHub Pages (/nio-cyclone-tracker/)
+  const base = import.meta.env.BASE_URL;
   const primarySrc = darkMode
-    ? '/assets/nio_hero_final1.svg'
-    : '/assets/nio_hero_light.svg';
-  const fallbackSrc = darkMode
-    ? '/assets/nio_hero_final1.png'
-    : '/assets/nio_hero_light.png';
+    ? `${base}assets/nio_hero_dark.webp`
+    : `${base}assets/nio_hero_light.webp`;
+  const fallbackSrc = `${base}assets/nio_hero_light.png`;
 
   const [imgSrc, setImgSrc] = useState(primarySrc);
 
